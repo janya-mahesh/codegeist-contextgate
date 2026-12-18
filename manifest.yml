@@ -1,62 +1,112 @@
 modules:
+  jira:issuePanel:
+    - key: contextgate-panel
+      title: ContextGate Ship Readiness
+      resource: main-ui
+      render: native
+      icon: resource:panel-icon;contextgate.svg
+      resolver:
+        function: resolver
   rovo:agent:
-    - key: rovo-agent
-      name: Hello world agent
-      description: An agent for testing Forge agent functionality
-      prompt: >
-        You are a simple agent that helps Forge developers build their first
-        Rovo agent.
-
-        You can create Forge logs by using the rovo-agent-logger action.
-
-        If the user hasn't provided a message when they ask you to create a log
-        ask them to provide one.
-      conversationStarters:
-        - Log a message to Forge logs
-      actions:
-        - rovo-agent-logger
+    - key: contextgate-agent
+      name: ContextGate Release Guardian
+      description: Verify Jira release readiness across specifications, blockers, and team context.
+      prompt: resource:agent-prompt;prompt.md
       skills:
-        - rovo-skill
-  action:
-    - key: rovo-agent-logger
-      name: Log a message
-      function: resolver
-      actionVerb: GET
-      description: When a user asks to log a message, this action logs the message to
-        the Forge logs.
-      inputs:
-        message:
-          title: Message
-          type: string
-          required: true
-          description: The message that the user has requested be logged to Forge logs
-    - key: rovo-skill-logger
-      name: Log a message
-      function: resolver-2
-      actionVerb: GET
-      description: When a user asks to log a message, this action logs the message to
-        the Forge logs.
-      inputs:
-        message:
-          title: Message
-          type: string
-          required: true
-          description: The message that the user has requested be logged to Forge logs
+        - release-readiness-audit
+      actions:
+        - verify-ship-readiness
+        - find-stale-specs
+        - check-owner-context
+      conversationStarters:
+        - Is this Jira issue ready to ship?
+        - Find stale specifications for this issue.
+        - Check the owner and team context.
   rovo:skill:
-    - key: rovo-skill
+    - key: release-readiness-audit
       source:
-        dir: skills/rovo-skill
+        dir: skills/release-readiness-audit
       dependencies:
         tools:
-          - rovo-skill-logger
+          - verify-ship-readiness
+          - find-stale-specs
+          - check-owner-context
+  rovo:mcp:
+    - key: contextgate-mcp
+      name: ContextGate MCP
+      tools:
+        - verify-ship-readiness
+        - find-stale-specs
+        - check-owner-context
+  action:
+    - key: verify-ship-readiness
+      name: Verify ship readiness
+      function: ship-readiness-fn
+      actionVerb: GET
+      description: Evaluate blockers, specifications, ownership, and release metadata for a Jira issue.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The Jira issue key to evaluate, for example PROJ-123.
+    - key: find-stale-specs
+      name: Find stale specifications
+      function: stale-specs-fn
+      actionVerb: GET
+      description: Check linked Confluence specifications for changes made after work started.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The Jira issue key to inspect.
+    - key: check-owner-context
+      name: Check owner context
+      function: owner-context-fn
+      actionVerb: GET
+      description: Check issue ownership and available Teamwork Graph team context.
+      inputs:
+        issueKey:
+          title: Jira issue key
+          type: string
+          required: true
+          description: The Jira issue key to inspect.
   function:
     - key: resolver
-      handler: rovo-agent.messageLogger
-    - key: resolver-2
-      handler: rovo-skill.messageLogger
+      handler: resolvers/index.handler
+    - key: ship-readiness-fn
+      handler: index.verifyShipReadiness
+    - key: stale-specs-fn
+      handler: index.findStaleSpecs
+    - key: owner-context-fn
+      handler: index.checkOwnerContext
+resources:
+  - key: main-ui
+    path: src/frontend/index.jsx
+  - key: agent-prompt
+    path: resources/agent-prompt
+  - key: panel-icon
+    path: resources/panel-icon
 app:
+  id: ari:cloud:ecosystem::app/703d9655-9f5a-4fb4-9a82-b78000dcc2f8
   runtime:
     name: nodejs24.x
     memoryMB: 256
     architecture: arm64
-  id: ari:cloud:ecosystem::app/703d9655-9f5a-4fb4-9a82-b78000dcc2f8
+  rovo:
+    tag: ctxgate
+    description: Verify Jira release readiness across Confluence specs, blockers, and Teamwork Graph context
+    keywords:
+      - release-gate
+      - context-audit
+      - rovo-mcp
+permissions:
+  scopes:
+    - read:jira-work
+    - read:page:confluence
+    - read:space:confluence
+    - read:graph:user:atlassian
+    - read:graph:team:atlassian
+    - read:graph:page:confluence
+    - read:graph:issue:jira

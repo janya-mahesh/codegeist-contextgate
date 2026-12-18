@@ -26,7 +26,7 @@ Minimise the amount of scopes that you use, and only add additional scopes when 
 # Architecture Tips
 
 When calling product APIs, it is often simpler to make API requests on the frontend using `requestJira`, `requestConfluence`, etc from the `@forge/bridge` package, rather than using a resolver on the backend.
-If you need to create a new view and there isn't a suitable module, default to using a global page module (e.g. jira-globa-page-ui-kit in Jira).
+If you need to create a new view and there isn't a suitable module, default to using a global page module (e.g. jira-global-page-ui-kit in Jira).
 Focus on using the simplest possible solution for a problem.
 Seek clarification from the user on any unclear requirements.
 If something is not possible natively on Forge, but you can achieve a similar effect in a different way, suggest this to the user.
@@ -45,7 +45,7 @@ After creating the app ALWAYS review the contents of the app directory before ed
 
 # UI Development
 
-The front-end of you app is built on Atlassian UI Kit, which has some similarities to React, but does not support all React features.
+The front-end of your app is built on Atlassian UI Kit, which has some similarities to React, but does not support all React features.
 You MUST NOT use common React components such as <div>, <strong>, etc. This will cause the app not to render.
 Instead, you MUST ONLY use components exported by UI Kit, which are: Badge, BarChart, Box, Button, ButtonGroup, Calendar, Checkbox, Code, CodeBlock, DatePicker, EmptyState, ErrorMessage, Form, FormFooter, FormHeader, FormSection, Heading, HelperMessage, HorizontalBarChart, HorizontalStackBarChart, Icon, Inline, Label, LineChart, LinkButton, List, ListItem, LoadingButton, Lozenge, Modal, ModalBody, ModalFooter, ModalHeader, ModalTitle, ModalTransition, PieChart, ProgressBar, ProgressTracker, Radio, RadioGroup, Range, Select, SectionMessage, SectionMessageAction, SingleValueChart, Spinner, Stack, StackBarChart, Tab, TabList, TabPanel, Tabs, Tag, TagGroup, TextArea, Textfield, TimePicker, Toggle, Tooltip, Text, ValidMessage, RequiredAsterisk, Image, Link, UserPicker, User, UserGroup, Em, Strike, Strong, Frame, DynamicTable, InlineEdit, Popup, AdfRenderer
 If your resolver no longer contains any definitions, you may delete it and remove it from the manifest.
@@ -58,7 +58,7 @@ Entity properties allow apps to store key-value data against Jira entities (Comm
 Entity property CRUD is performed by calling the relevant entity property REST API (for example, the Issue Properties REST API in Jira for Issue Properties, or the Confluence Content Properties API in Confluence).
 You MUST use the REST API to access or update entity properties as there is NO dedicated client-side API exposed Forge apps to manage these properties.
 
-You may also use Forge SQL, Forge Key-Value Storage, or Forge Custom Entities to store data. These DO NOT have client-side APIs exposed to Forge UI contexts and Forge functions. Storage APIs must be called using .asApp() SDK methods from backend resolvers.
+You may also use Forge SQL, Forge Key-Value Storage, or Forge Custom Entities to store data. These DO NOT have client-side APIs exposed to Forge UI contexts or Forge functions. Storage APIs must be called using .asApp() SDK methods from backend resolvers.
 
 # Forge CLI
 
@@ -92,7 +92,7 @@ You MUST redeploy AND THEN reinstall the app if you add additional scopes or egr
 
 When tunnelling, you MUST redeploy the app and restart the tunnel if you change the manifest.yml
 When tunnelling, you MUST NOT redeploy the app if the user only makes changes to code files, these will be hot reloaded via the tunnel.
-If the user closes the tunnel after making changes, you MUST ask them whether they would like to redeploy their app so that there recent changes are deployed.
+If the user closes the tunnel after making changes, you MUST ask them whether they would like to redeploy their app so that their recent changes are deployed.
 
 # Modules
 
