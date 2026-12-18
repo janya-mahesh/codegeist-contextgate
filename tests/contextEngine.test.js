@@ -235,6 +235,27 @@ test('warns for an unassigned owner and absent Teamwork Graph team', () => {
   assert.ok(result.warnings.some((warning) => warning.code === 'MISSING_TEAM_CONTEXT'));
 });
 
+test('does not duplicate missing-team warning when Teamwork Graph reports a problem', () => {
+  const diagnosedResult = evaluateIssueReadiness(readyBundle({
+    teamwork: {
+      available: true,
+      data: { teams: [], relatedPages: [] },
+      warnings: [],
+      diagnostics: [{
+        source: 'Teamwork Graph',
+        code: 'TEAM_FIELD_UNAVAILABLE',
+        message: 'Team membership is unavailable.'
+      }]
+    }
+  }), { now: NOW });
+  const silentResult = evaluateIssueReadiness(readyBundle({
+    teamwork: { available: true, data: { teams: [], relatedPages: [] }, warnings: [] }
+  }), { now: NOW });
+
+  assert.ok(!diagnosedResult.warnings.some((warning) => warning.code === 'MISSING_TEAM_CONTEXT'));
+  assert.ok(silentResult.warnings.some((warning) => warning.code === 'MISSING_TEAM_CONTEXT'));
+});
+
 test('uses injected UTC now for overdue due dates and missing release versions', () => {
   const result = evaluateIssueReadiness(readyBundle({
     issue: { ...readyBundle().issue, duedate: '2026-12-15', fixVersions: [] }

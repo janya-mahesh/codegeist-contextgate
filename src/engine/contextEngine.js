@@ -292,9 +292,14 @@ export function evaluateIssueReadiness(contextBundle = {}, options = {}) {
   for (const ari of teamAris) {
     evidenceRefs.push({ source: 'Teamwork Graph', id: ari, citation: ari });
   }
+  const graphReportedProblem = graphDiagnostics.some((d) =>
+    typeof d === 'object' && d.source === 'Teamwork Graph' && d.code !== 'EMPTY_GRAPH_RESULT'
+  ) || teamwork.available === false;
   if (teamAris.length === 0) {
-    addWarning('MISSING_TEAM_CONTEXT', 'No Teamwork Graph team context was found for the issue owner.', 'Teamwork Graph');
-    recommendedNextActions.push('Confirm the owner’s team membership and Teamwork Graph permissions.');
+    if (!graphReportedProblem) {
+      addWarning('MISSING_TEAM_CONTEXT', 'No Teamwork Graph team context was found for the issue owner.', 'Teamwork Graph');
+      recommendedNextActions.push('Confirm the owner’s team membership and Teamwork Graph permissions.');
+    }
   } else {
     pass('TEAM_CONTEXT_FOUND', 'Teamwork Graph returned at least one team for the issue owner.');
   }
