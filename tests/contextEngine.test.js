@@ -146,6 +146,38 @@ test('warns when a linked specification changed after work or its pull request b
   assert.ok(result.evidenceRefs.some((reference) => reference.citation.includes('98765 (version 5)')));
 });
 
+test('skips spec drift when Jira tracks that the issue never started', () => {
+  const result = evaluateIssueReadiness(readyBundle({
+    issue: {
+      ...readyBundle().issue,
+      workStartedAt: null,
+      workStartTracked: true
+    },
+    linkedSpecs: [{
+      ...readyBundle().linkedSpecs[0],
+      version: { number: 5, when: '2026-12-10T10:00:00.000Z' }
+    }]
+  }), { now: NOW });
+
+  assert.equal(result.verdict, 'READY');
+  assert.ok(!result.warnings.some((warning) => warning.code === 'SPEC_CHANGED_AFTER_WORK_STARTED'));
+});
+
+test('warns when a spec changed after an explicit work-start timestamp', () => {
+  const result = evaluateIssueReadiness(readyBundle({
+    issue: {
+      ...readyBundle().issue,
+      workStartedAt: '2026-12-02T10:00:00.000Z'
+    },
+    linkedSpecs: [{
+      ...readyBundle().linkedSpecs[0],
+      version: { number: 5, when: '2026-12-03T10:00:00.000Z' }
+    }]
+  }), { now: NOW });
+
+  assert.ok(result.warnings.some((warning) => warning.code === 'SPEC_CHANGED_AFTER_WORK_STARTED'));
+});
+
 test('surfaces archived and restricted Confluence links and marks evidence partial', () => {
   const result = evaluateIssueReadiness(readyBundle({
     linkedSpecs: [

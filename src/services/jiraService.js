@@ -88,9 +88,19 @@ async function fetchRemoteLinks(request, issueKey) {
   return remoteLinks;
 }
 
+function firstStatusChangeAt(changelog) {
+  const histories = Array.isArray(changelog?.histories) ? changelog.histories : [];
+  const times = histories
+    .filter((history) => Array.isArray(history?.items)
+      && history.items.some((item) => item?.field === 'status'))
+    .map((history) => Date.parse(history.created))
+    .filter((time) => Number.isFinite(time));
+  return times.length > 0 ? new Date(Math.min(...times)).toISOString() : null;
+}
+
 export async function fetchJiraIssueContext(issueKey) {
   const request = api.asUser();
-  const path = route`/rest/api/3/issue/${issueKey}?fields=${ISSUE_FIELDS}&expand=names`;
+  const path = route`/rest/api/3/issue/${issueKey}?fields=${ISSUE_FIELDS}&expand=names,changelog`;
   const response = await requestJson(request, path);
   const fields = response.fields ?? {};
   const remoteLinks = await fetchRemoteLinks(request, issueKey);
@@ -165,6 +175,8 @@ export async function fetchJiraIssueContext(issueKey) {
         : null,
       labels: fields.labels ?? [],
       created: fields.created ?? null,
+      workStartedAt: firstStatusChangeAt(response.changelog),
+      workStartTracked: true,
       updated: fields.updated ?? null,
       duedate: fields.duedate ?? null,
       fixVersions: (fields.fixVersions ?? []).map((version) => ({

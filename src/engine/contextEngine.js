@@ -85,6 +85,7 @@ function deriveWorkStart(issue) {
     .map((pullRequest) => timestamp(pullRequest.createdAt ?? pullRequest.timestamp ?? pullRequest.updatedAt))
     .filter((time) => time !== null);
   if (pullRequestTimes.length > 0) return Math.min(...pullRequestTimes);
+  if (issue.workStartTracked === true) return Number.POSITIVE_INFINITY;
   return timestamp(issue.created);
 }
 

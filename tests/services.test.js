@@ -127,6 +127,43 @@ test('Jira connector preserves ADF bullets and links and selects non-empty crite
   assert.ok(!requests.some((path) => path.endsWith('/field')));
 });
 
+test('Jira connector derives work start from the first status change in changelog', async (t) => {
+  let includeChangelog = true;
+  const requests = [];
+  const requestJira = async (path) => {
+    requests.push(path.value);
+    if (path.value.includes('/remotelink')) return response([]);
+    return response({
+      key: 'CTX-10',
+      fields: {},
+      ...(includeChangelog && {
+        changelog: {
+          histories: [
+            {
+              created: '2026-01-02T00:00:00.000Z',
+              items: [{ field: 'status' }]
+            },
+            {
+              created: '2026-01-01T00:00:00.000Z',
+              items: [{ field: 'summary' }]
+            }
+          ]
+        }
+      })
+    });
+  };
+  t.mock.method(api, 'asUser', () => ({ requestJira }));
+
+  const trackedResult = await fetchJiraIssueContext('CTX-10');
+  includeChangelog = false;
+  const untrackedResult = await fetchJiraIssueContext('CTX-10');
+
+  assert.equal(trackedResult.issue.workStartedAt, '2026-01-02T00:00:00.000Z');
+  assert.equal(trackedResult.issue.workStartTracked, true);
+  assert.equal(untrackedResult.issue.workStartedAt, null);
+  assert.ok(requests[0].includes('&expand=names,changelog'));
+});
+
 test('Teamwork Graph keeps partial data and filters terminal work-item statuses', async (t) => {
   const requestTeamworkGraph = async (query) => {
     if (query.includes('contextgate_health')) {

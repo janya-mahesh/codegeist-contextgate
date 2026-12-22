@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { invoke, view } from '@forge/bridge';
 import ForgeReconciler, {
-  Badge,
   Button,
   Heading,
   Inline,
@@ -72,6 +71,7 @@ function ReadinessPanel() {
   const visibleWarnings = result.status === 'INVALID_INPUT'
     ? result.warnings.slice(1)
     : result.warnings;
+  const graphEvidenceCount = result.evidenceRefs.filter((reference) => reference.source === 'Teamwork Graph').length;
 
   return (
     <Stack space="space.300">
@@ -80,10 +80,7 @@ function ReadinessPanel() {
         <Lozenge appearance={verdictAppearance(result.verdict)}>{result.verdict}</Lozenge>
       </Inline>
       <Inline space="space.200">
-        <Inline space="space.050" alignBlock="center">
-          <Badge>{result.readinessScore}</Badge>
-          <Text>/100 readiness score</Text>
-        </Inline>
+        <Text>{`${result.readinessScore}/100 readiness score`}</Text>
         <Lozenge appearance={result.evidenceCompleteness === 'COMPLETE' ? 'success' : 'warning'}>
           {`Evidence ${result.evidenceCompleteness}`}
         </Lozenge>
@@ -99,17 +96,27 @@ function ReadinessPanel() {
         <Heading size="small">Owner and team context</Heading>
         <Text>{`Owner: ${result.ownerContext?.assignee?.displayName ?? 'Unassigned'}`}</Text>
         {result.ownerContext?.teams?.length
-          ? result.ownerContext.teams.map((team) => (
-              <Text key={team.id ?? team.ari}>{`${team.displayName ?? 'Team'} (${team.id ?? team.ari})`}</Text>
-            ))
+          ? (
+            <>
+              {result.ownerContext.teams.slice(0, 3).map((team) => (
+                <Text key={team.id ?? team.ari}>{`${team.displayName ?? 'Team'}`}</Text>
+              ))}
+              {result.ownerContext.teams.length > 3 && (
+                <Text>{`+ ${result.ownerContext.teams.length - 3} more teams verified`}</Text>
+              )}
+            </>
+          )
           : <Text>No Teamwork Graph team context was verified.</Text>}
       </Stack>
       {result.evidenceRefs.length > 0 && (
         <Stack space="space.100">
           <Heading size="small">Evidence</Heading>
-          {result.evidenceRefs.map((reference, index) => (
+          {result.evidenceRefs.filter((reference) => reference.source !== 'Teamwork Graph').map((reference, index) => (
             <Text key={`${reference.source}-${reference.id}-${index}`}>{reference.citation}</Text>
           ))}
+          {graphEvidenceCount > 0 && (
+            <Text>{`Teamwork Graph: ${graphEvidenceCount} team references verified`}</Text>
+          )}
         </Stack>
       )}
       {result.recommendedNextActions.length > 0 && (
